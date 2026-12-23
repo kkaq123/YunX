@@ -27,7 +27,6 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -71,7 +70,6 @@ import androidx.compose.material.icons.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -1055,18 +1053,7 @@ private fun DownloadTaskCard(
                         Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.dl_retry), tint = MaterialTheme.colorScheme.error)
                     }
                                         DownloadTaskEntity.STATUS_COMPLETED -> Row {
-                        // APK 文件：额外显示「安装」按钮
-                        if (task.fileName.endsWith(".apk", true)) {
-                            IconButton(onClick = {
-                                installApk(context, DownloadSaver.primaryPath(task.savePath), task.fileName)
-                            }) {
-                                Icon(
-                                    imageVector = Icons.Outlined.SystemUpdate,
-                                    contentDescription = stringResource(R.string.dl_install),
-                                    tint = MaterialTheme.colorScheme.primary
-                                )
-                            }
-                        }
+                        // 小安解析（自用定制）：不提供 APK「安装」入口
                         IconButton(onClick = {
                             openSavedFile(context, DownloadSaver.primaryPath(task.savePath))
                         }) {
@@ -1342,43 +1329,6 @@ private fun openSavedFile(context: android.content.Context, savePath: String) {
         context.startActivity(Intent.createChooser(intent, AppStrings.get(R.string.dl_chooser_open_file)))
     }.onFailure {
         SnackbarController.show(AppStrings.get(R.string.dl_snack_cannot_open_file))
-    }
-}
-
-/** 安装 APK：检查「安装未知来源应用」权限（Android 8+），ACTION_VIEW 调起系统安装器 */
-private fun installApk(context: android.content.Context, savePath: String, fileName: String) {
-    if (savePath.isBlank()) {
-        SnackbarController.show(AppStrings.get(R.string.dl_snack_file_not_exist))
-        return
-    }
-    // Android 8+：需先授予「安装未知来源应用」
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O &&
-        !context.packageManager.canRequestPackageInstalls()
-    ) {
-        SnackbarController.show(AppStrings.get(R.string.dl_snack_allow_unknown_sources))
-        val intent = Intent(
-            Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
-            Uri.parse("package:${context.packageName}")
-        )
-        runCatching { context.startActivity(intent) }.onFailure {
-            SnackbarController.show(AppStrings.get(R.string.dl_snack_cannot_open_settings))
-        }
-        return
-    }
-    val uri = if (savePath.startsWith("content://")) {
-        Uri.parse(savePath)
-    } else {
-        // Android 7.0+ 禁止暴露 file:// URI，必须经 FileProvider 转 content://
-        FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(savePath))
-    }
-    val intent = Intent(Intent.ACTION_VIEW).apply {
-        setDataAndType(uri, "application/vnd.android.package-archive")
-        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-    }
-    runCatching {
-        context.startActivity(Intent.createChooser(intent, AppStrings.get(R.string.dl_chooser_install_app)))
-    }.onFailure {
-        SnackbarController.show(AppStrings.get(R.string.dl_snack_cannot_open_installer))
     }
 }
 

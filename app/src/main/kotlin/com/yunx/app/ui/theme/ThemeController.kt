@@ -36,8 +36,8 @@ object ThemeController {
     var darkMode by mutableStateOf(0)
         private set
 
-    /** 主题色模式：0=动态色彩，1=默认蓝色，2=自定义种子色 */
-    var colorMode by mutableStateOf(0)
+    /** 主题色模式：0=动态色彩，1=默认蓝色，2=自定义种子色（小安解析默认翠绿种子色） */
+    var colorMode by mutableStateOf(2)
         private set
 
     /** 自定义主题种子色（ARGB） */

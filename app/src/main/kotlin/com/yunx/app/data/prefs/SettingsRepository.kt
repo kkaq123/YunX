@@ -120,9 +120,8 @@ class SettingsRepository(context: Context) {
      * 不会因为设置项把下载功能弄坏。
      */
     var downloadEngine: String
-        get() = prefs.getString("download_engine", ENGINE_BUILTIN)?.takeIf {
-            it == ENGINE_BUILTIN || it == ENGINE_GOPEED
-        } ?: ENGINE_BUILTIN
+        // 小安解析（自用定制）：强制内置下载器，忽略历史存的 Gopeed 选择
+        get() = ENGINE_BUILTIN
         set(value) {
             prefs.edit().putString("download_engine", value).apply()
         }
@@ -334,14 +333,15 @@ class SettingsRepository(context: Context) {
      *   单改这里不会立刻切换语言，改完需要重建 Activity（见 ThemeScreen 的语言分区）。
      */
     var appLanguage: String
-        get() = prefs.getString("app_language", "") ?: ""
+        // 小安解析（自用定制）：默认简体中文
+        get() = prefs.getString("app_language", "zh-Hans") ?: "zh-Hans"
         set(value) {
             prefs.edit().putString("app_language", value).apply()
         }
 
     /** 主题色模式：0=动态色彩（Android12+ 壁纸取色，低版本回退默认蓝），1=默认蓝色，2=自定义种子色 */
     var themeColorMode: Int
-        get() = prefs.getInt("theme_color_mode", 0)
+        get() = prefs.getInt("theme_color_mode", 2) // 小安解析：默认自定义种子色（翠绿）
         set(value) {
             prefs.edit().putInt("theme_color_mode", value.coerceIn(0, 2)).apply()
         }
@@ -459,7 +459,7 @@ class SettingsRepository(context: Context) {
         const val DEFAULT_DOWNLOAD_RETRY_COUNT = 3
         const val DEFAULT_PROXY_PORT = 7890
 
-        /** 默认主题种子色：Material Blue（与内置默认方案一致） */
-        const val DEFAULT_SEED_COLOR = 0xFF415F91L
+        /** 默认主题种子色：小安解析翠绿 */
+        const val DEFAULT_SEED_COLOR = 0xFF059669L
     }
 }

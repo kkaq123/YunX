@@ -30,6 +30,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Column
@@ -46,6 +47,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bookmarks
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -356,23 +358,7 @@ fun MainScreen(
     var showUpdateSheet by remember { mutableStateOf(false) }
     // 最近一次成功拿到的真实 Release：既用于「发现新版本」弹窗，也供设置页的开发调试入口直接预览
     var latestRelease by remember { mutableStateOf<UpdateChecker.Release?>(null) }
-    LaunchedEffect(Unit) {
-        when (val result = UpdateChecker.fetchLatestRelease(ThemeController.acceptPrereleaseUpdate)) {
-            is UpdateChecker.CheckResult.Failure -> Unit // 启动检查不打扰用户，失败原因已由 UpdateChecker 打 E 级日志
-            is UpdateChecker.CheckResult.Success -> {
-                val release = result.release
-                latestRelease = release
-                val current = UpdateChecker.currentVersion(context)
-                val prefs = context.getSharedPreferences("yunx_prefs", android.content.Context.MODE_PRIVATE)
-                val ignored = prefs.getString("ignored_version", "")
-                if (UpdateChecker.compareVersions(release.tagName, current) > 0 &&
-                    release.tagName != ignored
-                ) {
-                    showUpdateSheet = true
-                }
-            }
-        }
-    }
+    // 小安解析（自用定制）：关闭启动自动检查更新（设置页手动检查仍保留）
 
     /**
      * 手动检查更新：与启动检查共用同一份状态和同一个 [UpdateSheet]（设置页不再自己实现一份弹窗）。
@@ -422,7 +408,7 @@ fun MainScreen(
     )
     val unreadAnnouncementCount by announcementViewModel.unreadCount.collectAsState()
     val popupAnnouncement by announcementViewModel.popup.collectAsState()
-    LaunchedEffect(Unit) { announcementViewModel.checkStartup() }
+    // 小安解析（自用定制）：关闭启动公告检查（顶栏公告入口手动查看仍保留）
 
     val settings = remember { SettingsRepository(context) }
     val api = remember { QuarkApi() }
@@ -1262,6 +1248,22 @@ fun MainScreen(
                                     Icon(Icons.Outlined.Bookmarks, contentDescription = stringResource(R.string.vm_main_bookmark_links))
                                 }
                             }
+                            // 小安解析：设置入口放顶栏齿轮；长按齿轮进账号（登录）页——底栏只留解析/下载，
+                            // 账号页藏在这里，避免夸克/百度等需登录平台解析失败时无处登录。
+                            Box(
+                                modifier = Modifier
+                                    .size(48.dp)
+                                    .combinedClickable(
+                                        onClick = { currentTab = MainTab.Settings },
+                                        onLongClick = { currentTab = MainTab.Drive }
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Settings,
+                                    contentDescription = stringResource(R.string.tab_settings)
+                                )
+                            }
                             // 账号页标题右上角：网盘列表排序 / 隐藏未登录
                             // ★ 只在账号列表上显示：进了某个网盘的浏览子页时排序没有意义，
                             //   由 DriveScreen 通过 onSubPageChange 通知本层隐藏。
@@ -1930,7 +1932,7 @@ private fun MainBottomBar(
         contentAlignment = Alignment.Center
     ) {
         ShortNavigationBar(containerColor = barColor) {
-            MainTab.values().forEach { tab ->
+            listOf(MainTab.Resolve, MainTab.Download).forEach { tab -> // 小安解析：底栏/侧栏只留解析+下载
                 ShortNavigationBarItem(
                     selected = currentTab == tab,
                     onClick = { onTabSelected(tab) },
@@ -1957,7 +1959,7 @@ private fun MainNavigationRail(
     onTabSelected: (MainTab) -> Unit
 ) {
     NavigationRail {
-        MainTab.values().forEach { tab ->
+        listOf(MainTab.Resolve, MainTab.Download).forEach { tab -> // 小安解析：底栏/侧栏只留解析+下载
             NavigationRailItem(
                 selected = currentTab == tab,
                 onClick = { onTabSelected(tab) },

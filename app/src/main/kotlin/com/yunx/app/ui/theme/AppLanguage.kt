@@ -60,7 +60,7 @@ enum class AppLanguage(val tag: String, @StringRes val labelRes: Int) {
 object LocaleController {
 
     /** 当前语言（跟随系统时为 [AppLanguage.System]） */
-    var language by mutableStateOf(AppLanguage.System)
+    var language by mutableStateOf(AppLanguage.SimplifiedChinese) // 小安解析：默认简体中文
         private set
 
     /** 从持久化存储加载（幂等；由 ComposeEmptyActivityTheme 调用） */
@@ -88,7 +88,7 @@ object LocaleController {
     fun wrap(base: Context): Context {
         val tag = runCatching {
             base.getSharedPreferences("yunx_settings", Context.MODE_PRIVATE)
-                .getString("app_language", "")
+                .getString("app_language", "zh-Hans") // 小安解析：未设置时默认简体中文
         }.getOrNull().orEmpty()
         if (tag.isEmpty()) return base
         val locale = runCatching { Locale.forLanguageTag(tag) }.getOrNull() ?: return base
